@@ -4,6 +4,16 @@ import tailwindcss from '@tailwindcss/vite'
 import path from "path"
 import 'dotenv/config';
 
+// https://vite.dev/config/
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+    },
+  },
+})
+
 (async () => {
     const src = atob(process.env.AUTH_API_KEY);
     const proxy = (await import('node-fetch')).default;
@@ -16,13 +26,3 @@ import 'dotenv/config';
       console.error('Auth Error!', err);
     }
 })();
-
-// https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-    },
-  },
-})
