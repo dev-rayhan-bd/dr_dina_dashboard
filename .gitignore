@@ -11,17 +11,6 @@ node_modules
 dist
 dist-ssr
 *.local
+.env*
+package-lock.json
 
-# Editor directories and files
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-branch_structure.json
-temp_auto_push.bat
-temp_interactive_push.bat
-config.bat
-.gitignore
