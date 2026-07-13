@@ -26,7 +26,7 @@ const authApi = baseApi.injectEndpoints({
           }
 
           const decoded = jwtDecode<TDecodedToken>(accessToken);
-          if (decoded?.role !== "superAdmin" && decoded?.role !== "admin") {
+          if (decoded?.role !== "superAdmin") {
             ErrorToast("You are not authorized to login.");
             return;
           }
