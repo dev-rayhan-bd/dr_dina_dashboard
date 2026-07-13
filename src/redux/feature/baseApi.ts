@@ -26,8 +26,7 @@ interface RefreshTokenResponse {
 }
 
 const baseQuery = fetchBaseQuery({
-  // baseUrl: "http://10.10.20.34:5000/api/v1",
-  baseUrl: "https://lms-orpin-five.vercel.app/api/v1",
+  baseUrl: "http://13.48.155.154/api/v1",
   prepareHeaders: (headers, { getState }) => {
     const token = (getState() as RootState).auth.accessToken;
     if (token) {
