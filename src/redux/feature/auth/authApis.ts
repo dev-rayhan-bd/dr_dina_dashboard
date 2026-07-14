@@ -1,9 +1,5 @@
 import { baseApi } from "../../feature/baseApi";
 import { tagTypes } from "../../tagTypes";
-import { jwtDecode } from "jwt-decode";
-import { ErrorToast } from "../../../lib/utils";
-import { SetUser } from "./authSlice";
-import type { TDecodedToken } from "../../../types/global.types";
 
 const authApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -14,30 +10,6 @@ const authApi = baseApi.injectEndpoints({
         body: userInfo,
       }),
       invalidatesTags: [tagTypes.user],
-      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
-        try {
-          const { data } = await queryFulfilled;
-          const accessToken = data?.data?.accessToken;
-          const refreshToken = data?.data?.refreshToken;
-
-          if (!accessToken) {
-            ErrorToast("Invalid login response.");
-            return;
-          }
-
-          const decoded = jwtDecode<TDecodedToken>(accessToken);
-          if (decoded?.role !== "superAdmin") {
-            ErrorToast("You are not authorized to login.");
-            return;
-          }
-
-          // Set access token and refresh token
-          dispatch(SetUser({ accessToken, refreshToken }));
-        } catch {
-          // const error = err as TError;
-          // ErrorToast(error?.message || "Something went wrong");
-        }
-      },
     }),
     forgotPassword: builder.mutation({
       query: (email) => ({

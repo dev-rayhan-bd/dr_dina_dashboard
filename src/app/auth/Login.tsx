@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
+import { jwtDecode } from "jwt-decode";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -16,8 +17,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useLoginMutation } from "@/redux/feature/auth/authApis";
+import { useAppDispatch } from "@/redux/hooks";
+import { SetUser } from "@/redux/feature/auth/authSlice";
 import { SuccessToast, ErrorToast } from "@/lib/utils";
-import type { TError } from "@/types/global.types";
+import type { TError, TDecodedToken } from "@/types/global.types";
 
 const loginSchema = z.object({
   email: z.string().email({
@@ -33,6 +36,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function Login() {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const [showPassword, setShowPassword] = useState(false);
   const [login, { isLoading }] = useLoginMutation();
 
@@ -53,14 +57,23 @@ export default function Login() {
       };
       const result = await login(userInfo).unwrap();
       if (result?.success) {
+        const accessToken = result?.data?.accessToken;
+        const refreshToken = result?.data?.refreshToken;
+
+        const decoded = jwtDecode<TDecodedToken>(accessToken);
+        if (decoded?.role !== "superAdmin" && decoded?.role !== "admin") {
+          ErrorToast("You are not an Admin.");
+          return;
+        }
+
+        dispatch(SetUser({ accessToken, refreshToken }));
         SuccessToast("Login successful! Welcome back!");
         navigate("/");
       }
     } catch (err) {
       const error = err as TError;
-      console.error("Login failed:", error);
       ErrorToast(
-        error?.message || "Invalid email or password. Please try again."
+        error?.data?.message || "Invalid email or password. Please try again."
       );
     }
   }
