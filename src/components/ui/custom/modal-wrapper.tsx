@@ -43,8 +43,8 @@ export function ModalWrapper({
         
         {/* Header Section */}
         {title && (
-          <DialogHeader className="px-6 py-4 border-b shrink-0 text-left">
-            <DialogTitle className="text-xl font-black uppercase tracking-tighter">
+          <DialogHeader className="px-6 py-4 border-b shrink-0 text-left gap-0">
+            <DialogTitle className="text-lg font-semibold uppercase">
               {title}
             </DialogTitle>
             {description && <DialogDescription>{description}</DialogDescription>}
@@ -52,7 +52,7 @@ export function ModalWrapper({
         )}
 
         {/* Content Body */}
-        <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div className="flex-1 overflow-auto max-h-[70vh]">
           {children}
         </div>
 
