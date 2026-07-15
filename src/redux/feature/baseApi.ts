@@ -26,7 +26,9 @@ interface RefreshTokenResponse {
 }
 
 const baseQuery = fetchBaseQuery({
-  baseUrl: "http://13.48.155.154/api/v1",
+  // baseUrl: "http://13.48.155.154/api/v1",
+  baseUrl: "https://api.educology.app/api/v1",
+
   prepareHeaders: (headers, { getState }) => {
     const token = (getState() as RootState).auth.accessToken;
     if (token) {
@@ -39,7 +41,7 @@ const baseQuery = fetchBaseQuery({
 const baseQueryWithReauth = async (
   args: string | FetchArgs,
   api: BaseQueryApi,
-  extraOptions: object
+  extraOptions: object,
 ) => {
   let result = await baseQuery(args, api, extraOptions);
   const state = api.getState() as RootState;
@@ -62,7 +64,7 @@ const baseQueryWithReauth = async (
             body: { refreshToken },
           },
           api,
-          extraOptions
+          extraOptions,
         );
 
         if (refreshResult?.data) {
@@ -76,7 +78,7 @@ const baseQueryWithReauth = async (
               SetUser({
                 accessToken: newAccessToken,
                 refreshToken: newRefreshToken,
-              })
+              }),
             );
             // Retry the original query with new token
             result = await baseQuery(args, api, extraOptions);
@@ -104,7 +106,7 @@ const baseQueryWithReauth = async (
           body: { refreshToken },
         },
         api,
-        extraOptions
+        extraOptions,
       );
 
       if (refreshResult?.data) {
@@ -118,7 +120,7 @@ const baseQueryWithReauth = async (
             SetUser({
               accessToken: newAccessToken,
               refreshToken: newRefreshToken,
-            })
+            }),
           );
           // Retry the original query with new token
           result = await baseQuery(args, api, extraOptions);
