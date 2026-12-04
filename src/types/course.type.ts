@@ -8,7 +8,10 @@ export type TCourse = {
   image?: string;
   status: "Active" | "Pending" | "Complete";
   teacherId?: TUser | null;
-  assistantId?: TUser | null;
+  // All assigned assistants (populated by GET /courses/all). The backend also
+  // sends a legacy single `assistantId` field — intentionally not typed here so
+  // new code can't depend on it.
+  assistantIds: TUser[];
   students: TUser[];
   totalEnrolled: number;
   createdAt: string;

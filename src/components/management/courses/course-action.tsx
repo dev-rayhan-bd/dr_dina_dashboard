@@ -17,6 +17,7 @@ import type { TError } from "@/types/global.types";
 
 import { EditCourseModal } from "./edit-course-modal";
 import { AssignUserModal, type AssignUserType } from "./assign-user-modal";
+import { ManageAssistantsModal } from "./manage-assistants-modal";
 
 interface CourseActionProps {
   course: TCourse;
@@ -25,6 +26,7 @@ interface CourseActionProps {
 export const CourseAction = ({ course }: CourseActionProps) => {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [assignType, setAssignType] = useState<AssignUserType | null>(null);
+  const [isAssistantsOpen, setIsAssistantsOpen] = useState(false);
   const [deleteCourse, { isLoading: isDeleting }] = useDeleteCourseMutation();
 
   const handleDelete = async () => {
@@ -72,10 +74,10 @@ export const CourseAction = ({ course }: CourseActionProps) => {
           
           <DropdownMenuItem
             className="cursor-pointer"
-            onClick={() => setAssignType("assign-assistant")}
+            onClick={() => setIsAssistantsOpen(true)}
           >
             <Shield />
-            Assign Assistant
+            Manage Assistants
           </DropdownMenuItem>
           
           <DropdownMenuSeparator />
@@ -116,6 +118,12 @@ export const CourseAction = ({ course }: CourseActionProps) => {
         title="Delete Course"
         description={`Are you sure you want to delete "${course.className} - ${course.subjectName}"? This action cannot be undone.`}
         isLoading={isDeleting}
+      />
+
+      <ManageAssistantsModal
+        course={course}
+        open={isAssistantsOpen}
+        onOpenChange={setIsAssistantsOpen}
       />
 
       {assignType && (

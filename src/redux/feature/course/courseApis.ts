@@ -44,11 +44,23 @@ const courseApi = baseApi.injectEndpoints({
       invalidatesTags: [tagTypes.course],
     }),
 
+    // Adds to the existing assistants (does not replace).
+    // data: { assistantIds: string[] }
     assignAssistant: builder.mutation({
-      query: ({ id, data }) => ({
+      query: ({ id, data }: { id: string; data: { assistantIds: string[] } }) => ({
         url: `/courses/assign-assistant/${id}`,
         method: "PATCH",
         body: data,
+      }),
+      invalidatesTags: [tagTypes.course],
+    }),
+
+    // Removes a single assistant; others stay assigned.
+    removeAssistant: builder.mutation({
+      query: ({ id, assistantId }: { id: string; assistantId: string }) => ({
+        url: `/courses/remove-assistant/${id}`,
+        method: "PATCH",
+        body: { assistantId },
       }),
       invalidatesTags: [tagTypes.course],
     }),
@@ -95,6 +107,7 @@ export const {
   useUpdateCourseMutation,
   useAssignTeacherMutation,
   useAssignAssistantMutation,
+  useRemoveAssistantMutation,
   useAddStudentMutation,
   useRemoveStudentMutation,
   useDeleteCourseMutation,

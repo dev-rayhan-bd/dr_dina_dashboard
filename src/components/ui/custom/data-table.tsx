@@ -43,6 +43,7 @@ interface DataTableProps<TData, TValue> {
     total: number;
     page: number;
     limit: number;
+    totalPage?: number;
     totalPages?: number;
   };
   onPageChange?: (page: number) => void;
@@ -87,7 +88,7 @@ export function DataTable<TData, TValue>({
     data,
     columns,
     pageCount: meta
-      ? (meta.totalPages ?? Math.ceil(meta.total / meta.limit))
+      ? (meta.totalPage ?? meta.totalPages ?? Math.ceil(meta.total / meta.limit))
       : undefined,
     state: {
       sorting,

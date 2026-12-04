@@ -28,6 +28,8 @@ import {
   type AssignUserType,
 } from "@/components/management/courses/assign-user-modal";
 import { EditCourseModal } from "@/components/management/courses/edit-course-modal";
+import { ManageAssistantsModal } from "@/components/management/courses/manage-assistants-modal";
+import { AssistantChips } from "@/components/management/courses/assistant-chips";
 import { ConfirmationModal } from "@/components/ui/custom/confirmation-modal";
 import { formatDate, ErrorToast, SuccessToast } from "@/lib/utils";
 import type { TCourse } from "@/types/course.type";
@@ -41,6 +43,7 @@ const CourseDetails = () => {
   const navigate = useNavigate();
   const [assignType, setAssignType] = useState<AssignUserType | null>(null);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [isAssistantsOpen, setIsAssistantsOpen] = useState(false);
 
   // Fetch all courses and find the specific one
   // This is a workaround since there is no single course API
@@ -246,46 +249,23 @@ const CourseDetails = () => {
             )}
           </div>
 
-          {/* Assign Assistant */}
+          {/* Assistants */}
           <div className="space-y-2">
-            <h3 className="font-medium text-foreground">Assign Assistance</h3>
-            {course.assistantId ? (
-              <div className="flex items-center justify-between p-3 border rounded-lg bg-muted/20">
-                <div className="flex items-center gap-3">
-                  <Avatar>
-                    <AvatarImage src={course.assistantId.image} />
-                    <AvatarFallback>
-                      {course.assistantId.fullName.charAt(0)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="text-sm font-medium">
-                      {course.assistantId.fullName}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {course.assistantId.email}
-                    </p>
-                  </div>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => setAssignType("assign-assistant")}
-                >
-                  <Edit />
-                </Button>
-              </div>
-            ) : (
+            <h3 className="font-medium text-foreground">
+              Assistants ({course.assistantIds?.length ?? 0})
+            </h3>
+            <div className="flex items-center justify-between gap-2 p-3 border rounded-lg bg-muted/20 min-h-15">
+              <AssistantChips assistants={course.assistantIds} />
               <Button
-                variant="outline"
-                className="w-full h-15 border-dashed"
-                onClick={() => setAssignType("assign-assistant")}
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 shrink-0"
+                onClick={() => setIsAssistantsOpen(true)}
+                title="Manage assistants"
               >
                 <Shield />
-                Assign Assistant
               </Button>
-            )}
+            </div>
           </div>
 
           {/* Add Student */}
@@ -372,6 +352,12 @@ const CourseDetails = () => {
       </div>
 
       {/* Modals */}
+      <ManageAssistantsModal
+        course={course}
+        open={isAssistantsOpen}
+        onOpenChange={setIsAssistantsOpen}
+      />
+
       {assignType && (
         <AssignUserModal
           course={course}

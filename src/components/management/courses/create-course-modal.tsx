@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Plus, Upload, X } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -14,6 +14,10 @@ import {
 } from "@/components/ui/form";
 import { ModalWrapper } from "@/components/ui/custom/modal-wrapper";
 import { useCreateCourseMutation } from "@/redux/feature/course/courseApis";
+import { useGetAllUsersQuery } from "@/redux/feature/user/userApis";
+import MultipleSelector, { type Option } from "@/components/ui/multiple-selector";
+import type { TUser } from "@/types/user.type";
+import { getUserName } from "./assistant-chips";
 import { ErrorToast, SuccessToast } from "@/lib/utils";
 import type { TError } from "@/types/global.types";
 import {
@@ -31,8 +35,24 @@ export const CreateCourseModal = () => {
     defaultValues: {
       className: "",
       subjectName: "",
+      assistantIds: [],
     },
   });
+
+  const { data: assistantsData, isFetching: isLoadingAssistants } =
+    useGetAllUsersQuery(
+      { role: "assistant", status: "in-progress", limit: 100 },
+      { skip: !open },
+    );
+
+  const assistantOptions = useMemo<Option[]>(
+    () =>
+      ((assistantsData?.data?.result ?? []) as TUser[]).map((u) => ({
+        value: u._id,
+        label: u.email ? `${getUserName(u)} (${u.email})` : getUserName(u),
+      })),
+    [assistantsData],
+  );
 
   // Clean up preview URL when component unmounts or preview changes
   useEffect(() => {
@@ -47,10 +67,13 @@ export const CreateCourseModal = () => {
     const data = new FormData();
 
     // Construct the body object
-    const body = {
+    const body: Record<string, unknown> = {
       className: values.className,
       subjectName: values.subjectName,
     };
+    if (values.assistantIds?.length) {
+      body.assistantIds = values.assistantIds;
+    }
     data.append("body", JSON.stringify(body));
 
     // Append image if exists
@@ -117,6 +140,49 @@ export const CreateCourseModal = () => {
                 <FormMessage />
               </FormItem>
             )}
+          />
+
+          <FormField
+            control={form.control}
+            name="assistantIds"
+            render={({ field }) => {
+              const selectedIds = field.value ?? [];
+              const selected = selectedIds.map(
+                (id) =>
+                  assistantOptions.find((o) => o.value === id) ?? {
+                    value: id,
+                    label: id,
+                  },
+              );
+              return (
+                <FormItem>
+                  <FormLabel>Assistants</FormLabel>
+                  <FormControl>
+                    <MultipleSelector
+                      options={assistantOptions}
+                      value={selected}
+                      onChange={(opts) =>
+                        field.onChange(opts.map((o) => o.value))
+                      }
+                      placeholder={
+                        isLoadingAssistants
+                          ? "Loading assistants..."
+                          : "Select assistants (optional)"
+                      }
+                      hidePlaceholderWhenSelected
+                      emptyIndicator={
+                        <p className="w-full py-2 text-center text-sm text-muted-foreground">
+                          {isLoadingAssistants
+                            ? "Loading..."
+                            : "No assistants found."}
+                        </p>
+                      }
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              );
+            }}
           />
 
           <FormField

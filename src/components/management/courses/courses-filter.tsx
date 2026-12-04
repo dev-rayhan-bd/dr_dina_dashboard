@@ -16,11 +16,11 @@ export const CoursesFilter = ({ filter, setFilter }: CoursesFilterProps) => {
       <div className="relative w-full md:w-65">
         <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
         <Input
-          placeholder="Search by name or email"
+          placeholder="Search by class or subject"
           className="pl-9 pr-3 rounded-full"
-          value={filter.searchTerm || ""}
+          value={filter.search || ""}
           onChange={(e) =>
-            setFilter((prev: any) => ({ ...prev, searchTerm: e.target.value }))
+            setFilter((prev: any) => ({ ...prev, search: e.target.value, page: 1 }))
           }
         />
       </div>

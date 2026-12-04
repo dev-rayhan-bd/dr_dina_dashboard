@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import type { TCourse } from "@/types/course.type";
 import { formatDate } from "@/lib/utils";
 import { CourseAction } from "./course-action";
+import { AssistantChips } from "./assistant-chips";
 
 export const coursesColumns: ColumnDef<TCourse>[] = [
   {
@@ -32,6 +33,11 @@ export const coursesColumns: ColumnDef<TCourse>[] = [
         </span>
       </Link>
     ),
+  },
+  {
+    id: "assistants",
+    header: "Assistants",
+    cell: ({ row }) => <AssistantChips assistants={row.original.assistantIds} />,
   },
   {
     accessorKey: "totalEnrolled",

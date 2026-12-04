@@ -12,7 +12,7 @@ import type { TCourse } from "@/types/course.type";
 
 const Courses = () => {
   const { data, meta, isLoading, isError, setPage, filter, setFilter } =
-    useSmartFetchHook<{ page: number; limit: number; searchTerm: string }, TCourse>(
+    useSmartFetchHook<{ page: number; limit: number; search: string }, TCourse>(
       useGetAllCoursesQuery
     );
 

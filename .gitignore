@@ -13,3 +13,5 @@ dist-ssr
 *.local
 .env*
 package-lock.json
+
+CLAUDE.md

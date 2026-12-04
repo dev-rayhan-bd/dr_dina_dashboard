@@ -5,6 +5,9 @@ export const createCourseSchema = z.object({
   subjectName: z.string().min(1, "Subject name is required"),
   status: z.enum(["Active", "Pending", "Complete"]).optional(),
   image: z.instanceof(File).optional(),
+  // Create-only. The update-info endpoint ignores assistants; manage them via
+  // assign-assistant / remove-assistant instead.
+  assistantIds: z.array(z.string()).optional(),
 });
 
 export type CreateCourseValues = z.infer<typeof createCourseSchema>;

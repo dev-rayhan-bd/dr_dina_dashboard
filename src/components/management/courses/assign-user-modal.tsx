@@ -7,7 +7,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { ModalWrapper } from "@/components/ui/custom/modal-wrapper";
 import {
   useAddStudentMutation,
-  useAssignAssistantMutation,
   useAssignTeacherMutation,
   useRemoveStudentMutation,
 } from "@/redux/feature/course/courseApis";
@@ -23,7 +22,6 @@ import type { TError } from "@/types/global.types";
 
 export type AssignUserType =
   | "assign-teacher"
-  | "assign-assistant"
   | "add-student"
   | "remove-student";
 
@@ -49,8 +47,6 @@ export const AssignUserModal = ({
   // Mutations
   const [assignTeacher, { isLoading: isAssigningTeacher }] =
     useAssignTeacherMutation();
-  const [assignAssistant, { isLoading: isAssigningAssistant }] =
-    useAssignAssistantMutation();
   const [addStudent, { isLoading: isAddingStudent }] = useAddStudentMutation();
   const [removeStudent, { isLoading: isRemovingStudent }] =
     useRemoveStudentMutation();
@@ -59,12 +55,7 @@ export const AssignUserModal = ({
     useLazyGetAllUsersQuery();
 
   // Determine query params based on type
-  const queryRole =
-    type === "assign-teacher"
-      ? "teacher"
-      : type === "assign-assistant"
-      ? "assistant"
-      : "student";
+  const queryRole = type === "assign-teacher" ? "teacher" : "student";
 
   // Fetch users only if not removing student (since remove uses local course.students)
   const shouldFetch =
@@ -124,7 +115,6 @@ export const AssignUserModal = ({
 
   const isLoading =
     isAssigningTeacher ||
-    isAssigningAssistant ||
     isAddingStudent ||
     isRemovingStudent;
 
@@ -132,8 +122,6 @@ export const AssignUserModal = ({
     switch (type) {
       case "assign-teacher":
         return "Assign Teacher";
-      case "assign-assistant":
-        return "Assign Assistant";
       case "add-student":
         return "Add Student";
       case "remove-student":
@@ -147,8 +135,6 @@ export const AssignUserModal = ({
     switch (type) {
       case "assign-teacher":
         return "Select a teacher to assign to this course.";
-      case "assign-assistant":
-        return "Select an assistant to assign to this course.";
       case "add-student":
         return "Select a student to add to this course.";
       case "remove-student":
@@ -177,11 +163,6 @@ export const AssignUserModal = ({
         res = await assignTeacher({
           id: course._id,
           data: { teacherId: selectedUser },
-        }).unwrap();
-      } else if (type === "assign-assistant") {
-        res = await assignAssistant({
-          id: course._id,
-          data: { assistantId: selectedUser },
         }).unwrap();
       } else if (type === "add-student") {
         const studentIds = selectedOptions.map((opt) => opt.value);
@@ -273,14 +254,7 @@ export const AssignUserModal = ({
                     const isCurrentTeacher =
                       type === "assign-teacher" &&
                       course.teacherId?._id === user._id;
-                    // For assign-assistant, disable if already assigned
-                    const isCurrentAssistant =
-                      type === "assign-assistant" &&
-                      course.assistantId?._id === user._id;
-
-                    const isDisabled =
-                      isCurrentTeacher ||
-                      isCurrentAssistant;
+                    const isDisabled = isCurrentTeacher;
 
                     return (
                       <div
@@ -309,11 +283,6 @@ export const AssignUserModal = ({
                             <p className="text-sm font-medium leading-none">
                               {user.fullName}
                               {isCurrentTeacher && (
-                                <span className="ml-2 text-xs text-muted-foreground">
-                                  (Current)
-                                </span>
-                              )}
-                              {isCurrentAssistant && (
                                 <span className="ml-2 text-xs text-muted-foreground">
                                   (Current)
                                 </span>
