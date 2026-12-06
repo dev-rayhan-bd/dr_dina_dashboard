@@ -45,9 +45,10 @@ const CourseDetails = () => {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isAssistantsOpen, setIsAssistantsOpen] = useState(false);
 
-  // Fetch all courses and find the specific one
-  // This is a workaround since there is no single course API
-  const { course, isLoading } = useGetAllCoursesQuery(undefined, {
+  // There is no single-course API, so fetch the course list in one large page
+  // and find this course in it. (The default page holds only 10 courses, which
+  // made courses on later pages show "Course not found".)
+  const { course, isLoading } = useGetAllCoursesQuery({ page: 1, limit: 1000 }, {
     selectFromResult: ({ data, isLoading }) => ({
       course: data?.data?.result?.find((c: TCourse) => c._id === id),
       isLoading,
