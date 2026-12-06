@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MoreHorizontal, Trash2, UserPlus, UserMinus, ShieldCheck, Shield, Edit } from "lucide-react";
+import { MoreHorizontal, Trash2, UserPlus, UserMinus, ShieldCheck, Shield, Edit, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -18,6 +18,7 @@ import type { TError } from "@/types/global.types";
 import { EditCourseModal } from "./edit-course-modal";
 import { AssignUserModal, type AssignUserType } from "./assign-user-modal";
 import { ManageAssistantsModal } from "./manage-assistants-modal";
+import { CourseViewModal } from "./course-view-modal";
 
 interface CourseActionProps {
   course: TCourse;
@@ -27,6 +28,7 @@ export const CourseAction = ({ course }: CourseActionProps) => {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [assignType, setAssignType] = useState<AssignUserType | null>(null);
   const [isAssistantsOpen, setIsAssistantsOpen] = useState(false);
+  const [isViewOpen, setIsViewOpen] = useState(false);
   const [deleteCourse, { isLoading: isDeleting }] = useDeleteCourseMutation();
 
   const handleDelete = async () => {
@@ -45,7 +47,17 @@ export const CourseAction = ({ course }: CourseActionProps) => {
   const enrolled = course.totalEnrolled ?? 0;
 
   return (
-    <>
+    <div className="flex items-center gap-1">
+      <Button
+        variant="ghost"
+        className="h-8 w-8 p-0"
+        title="View course"
+        onClick={() => setIsViewOpen(true)}
+      >
+        <span className="sr-only">View course</span>
+        <Eye />
+      </Button>
+
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="h-8 w-8 p-0">
@@ -154,6 +166,12 @@ export const CourseAction = ({ course }: CourseActionProps) => {
           onOpenChange={(open) => !open && setAssignType(null)}
         />
       )}
-    </>
+
+      <CourseViewModal
+        course={course}
+        open={isViewOpen}
+        onOpenChange={setIsViewOpen}
+      />
+    </div>
   );
 };
