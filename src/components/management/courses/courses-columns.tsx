@@ -8,6 +8,7 @@ import type { TCourse } from "@/types/course.type";
 import { formatDate } from "@/lib/utils";
 import { CourseAction } from "./course-action";
 import { AssistantChips } from "./assistant-chips";
+import { InstructorCell } from "./instructor-cell";
 
 export const coursesColumns: ColumnDef<TCourse>[] = [
   {
@@ -33,6 +34,11 @@ export const coursesColumns: ColumnDef<TCourse>[] = [
         </span>
       </Link>
     ),
+  },
+  {
+    id: "instructor",
+    header: "Instructor",
+    cell: ({ row }) => <InstructorCell teacher={row.original.teacherId} />,
   },
   {
     id: "assistants",

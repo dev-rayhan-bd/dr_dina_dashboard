@@ -1,4 +1,4 @@
-
+import { useEffect } from "react";
 import PageLayout from "@/components/common/page-layout";
 import {
   coursesColumns,
@@ -15,6 +15,14 @@ const Courses = () => {
     useSmartFetchHook<{ page: number; limit: number; search: string }, TCourse>(
       useGetAllCoursesQuery
     );
+
+  // If the current page became empty (e.g. its last course was deleted),
+  // step back one page.
+  useEffect(() => {
+    if (!isLoading && meta && meta.page > 1 && data.length === 0) {
+      setPage(meta.page - 1);
+    }
+  }, [isLoading, meta, data.length, setPage]);
 
   return (
     <PageLayout>

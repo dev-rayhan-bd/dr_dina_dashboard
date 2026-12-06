@@ -29,6 +29,11 @@ import {
 } from "@/schemas/course.schema";
 import type { ReactNode } from "react";
 import type { TCourse } from "@/types/course.type";
+import {
+  DUPLICATE_SUBJECT_MESSAGE,
+  isDuplicateCourseError,
+  useFindDuplicateCourse,
+} from "./course-duplicate";
 
 interface EditCourseModalProps {
   course: TCourse;
@@ -42,6 +47,7 @@ export const EditCourseModal = ({
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<string | null>(course.image || null);
   const [updateCourse, { isLoading }] = useUpdateCourseMutation();
+  const findDuplicate = useFindDuplicateCourse();
 
   const form = useForm<CreateCourseValues>({
     resolver: zodResolver(createCourseSchema),
@@ -62,12 +68,21 @@ export const EditCourseModal = ({
   }, [preview]);
 
   const onSubmit = async (values: CreateCourseValues) => {
+    const className = values.className.trim();
+    const subjectName = values.subjectName.trim();
+
+    if (findDuplicate(className, subjectName, course._id)) {
+      form.setError("subjectName", { message: DUPLICATE_SUBJECT_MESSAGE });
+      return;
+    }
+
     const data = new FormData();
 
-    // Construct the body object
+    // Construct the body object. Assistants are intentionally not sent:
+    // update-info ignores them; they're managed from the Assistants panel.
     const body = {
-      className: values.className,
-      subjectName: values.subjectName,
+      className,
+      subjectName,
       status: values.status,
     };
     data.append("body", JSON.stringify(body));
@@ -84,6 +99,10 @@ export const EditCourseModal = ({
         setOpen(false);
       }
     } catch (err) {
+      if (isDuplicateCourseError(err)) {
+        form.setError("subjectName", { message: DUPLICATE_SUBJECT_MESSAGE });
+        return;
+      }
       const error = err as TError;
       ErrorToast(error?.data?.message || "Failed to update course");
     }

@@ -9,7 +9,9 @@ import {
   useAddStudentMutation,
   useAssignTeacherMutation,
   useRemoveStudentMutation,
+  useUnassignTeacherMutation,
 } from "@/redux/feature/course/courseApis";
+import { getUserName } from "./assistant-chips";
 import {
   useGetAllUsersQuery,
   useLazyGetAllUsersQuery,
@@ -50,6 +52,13 @@ export const AssignUserModal = ({
   const [addStudent, { isLoading: isAddingStudent }] = useAddStudentMutation();
   const [removeStudent, { isLoading: isRemovingStudent }] =
     useRemoveStudentMutation();
+
+  const [unassignTeacher, { isLoading: isUnassigning }] =
+    useUnassignTeacherMutation();
+  const [confirmUnassign, setConfirmUnassign] = useState(false);
+
+  const currentTeacher = course.teacherId ?? null;
+  const currentTeacherName = currentTeacher ? getUserName(currentTeacher) : "";
 
   const [triggerSearch] =
     useLazyGetAllUsersQuery();
@@ -115,6 +124,7 @@ export const AssignUserModal = ({
 
   const isLoading =
     isAssigningTeacher ||
+    isUnassigning ||
     isAddingStudent ||
     isRemovingStudent;
 
@@ -141,6 +151,20 @@ export const AssignUserModal = ({
         return "Select a student to remove from this course.";
       default:
         return "";
+    }
+  };
+
+  const handleUnassign = async () => {
+    try {
+      await unassignTeacher(course._id).unwrap();
+      // Tag invalidation refetches the list, so the Instructor column updates.
+      SuccessToast("Teacher unassigned");
+      setConfirmUnassign(false);
+      setSelectedUser(null);
+      onOpenChange(false);
+    } catch (err) {
+      const error = err as TError;
+      ErrorToast(error?.data?.message || "Failed to unassign teacher");
     }
   };
 
@@ -226,6 +250,71 @@ export const AssignUserModal = ({
           />
         ) : (
           <>
+            {type === "assign-teacher" && currentTeacher && (
+              <div className="rounded-lg border bg-muted/20 p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="shrink-0 text-sm text-muted-foreground">
+                      Current instructor:
+                    </span>
+                    <Avatar className="h-6 w-6">
+                      <AvatarImage src={currentTeacher.image} alt={currentTeacherName} />
+                      <AvatarFallback className="text-[10px]">
+                        {currentTeacherName.charAt(0)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span
+                      className="truncate text-sm font-medium"
+                      title={currentTeacherName}
+                    >
+                      {currentTeacherName}
+                    </span>
+                  </div>
+                  {!confirmUnassign && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0 border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      disabled={isLoading}
+                      onClick={() => setConfirmUnassign(true)}
+                    >
+                      Unassign
+                    </Button>
+                  )}
+                </div>
+                {confirmUnassign && (
+                  <div className="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-sm">
+                      Remove {currentTeacherName} from this course? The course
+                      will have no instructor.
+                    </p>
+                    <div className="flex shrink-0 gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isUnassigning}
+                        onClick={() => setConfirmUnassign(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={handleUnassign}
+                        loading={isUnassigning}
+                        loadingText="Removing..."
+                      >
+                        Confirm
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="relative">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
@@ -311,12 +400,18 @@ export const AssignUserModal = ({
             disabled={
               type === "add-student" || type === "remove-student"
                 ? selectedOptions.length === 0 || isLoading
-                : !selectedUser || isLoading
+                : !selectedUser ||
+                  selectedUser === currentTeacher?._id ||
+                  isLoading
             }
-            loading={isLoading}
+            loading={isAssigningTeacher || isAddingStudent || isRemovingStudent}
             loadingText="Confirming..."
           >
-            Confirm
+            {type === "assign-teacher"
+              ? currentTeacher
+                ? "Change teacher"
+                : "Assign"
+              : "Confirm"}
           </Button>
         </div>
       </div>

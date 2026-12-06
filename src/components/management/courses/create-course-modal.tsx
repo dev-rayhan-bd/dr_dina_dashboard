@@ -18,6 +18,11 @@ import { useGetAllUsersQuery } from "@/redux/feature/user/userApis";
 import MultipleSelector, { type Option } from "@/components/ui/multiple-selector";
 import type { TUser } from "@/types/user.type";
 import { getUserName } from "./assistant-chips";
+import {
+  DUPLICATE_SUBJECT_MESSAGE,
+  isDuplicateCourseError,
+  useFindDuplicateCourse,
+} from "./course-duplicate";
 import { ErrorToast, SuccessToast } from "@/lib/utils";
 import type { TError } from "@/types/global.types";
 import {
@@ -29,6 +34,7 @@ export const CreateCourseModal = () => {
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [createCourse, { isLoading }] = useCreateCourseMutation();
+  const findDuplicate = useFindDuplicateCourse();
 
   const form = useForm<CreateCourseValues>({
     resolver: zodResolver(createCourseSchema),
@@ -64,13 +70,18 @@ export const CreateCourseModal = () => {
   }, [preview]);
 
   const onSubmit = async (values: CreateCourseValues) => {
+    const className = values.className.trim();
+    const subjectName = values.subjectName.trim();
+
+    if (findDuplicate(className, subjectName)) {
+      form.setError("subjectName", { message: DUPLICATE_SUBJECT_MESSAGE });
+      return;
+    }
+
     const data = new FormData();
 
     // Construct the body object
-    const body: Record<string, unknown> = {
-      className: values.className,
-      subjectName: values.subjectName,
-    };
+    const body: Record<string, unknown> = { className, subjectName };
     if (values.assistantIds?.length) {
       body.assistantIds = values.assistantIds;
     }
@@ -90,6 +101,10 @@ export const CreateCourseModal = () => {
         setPreview(null);
       }
     } catch (err) {
+      if (isDuplicateCourseError(err)) {
+        form.setError("subjectName", { message: DUPLICATE_SUBJECT_MESSAGE });
+        return;
+      }
       const error = err as TError;
       ErrorToast(error?.data?.message || "Failed to create course");
     }

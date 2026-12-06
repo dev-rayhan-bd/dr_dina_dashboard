@@ -31,16 +31,18 @@ export const CourseAction = ({ course }: CourseActionProps) => {
 
   const handleDelete = async () => {
     try {
-      const res = await deleteCourse(course._id).unwrap();
-      if (res.success) {
-        SuccessToast(res.message || "Course deleted successfully");
-        setIsConfirmOpen(false);
-      }
+      await deleteCourse(course._id).unwrap();
+      // The list refetches via tag invalidation; Courses.tsx steps back a
+      // page if this was the last row on it.
+      SuccessToast("Course deleted");
+      setIsConfirmOpen(false);
     } catch (err) {
       const error = err as TError;
       ErrorToast(error?.data?.message || "Failed to delete course");
     }
   };
+
+  const enrolled = course.totalEnrolled ?? 0;
 
   return (
     <>
@@ -101,22 +103,40 @@ export const CourseAction = ({ course }: CourseActionProps) => {
           <DropdownMenuSeparator />
           
           <DropdownMenuItem
-            className="cursor-pointer text-red-600 focus:text-red-600"
+            variant="destructive"
+            className="cursor-pointer"
             onClick={() => setIsConfirmOpen(true)}
           >
             <Trash2 />
-            Delete
+            Delete course
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
       <ConfirmationModal
         open={isConfirmOpen}
-        onOpenChange={setIsConfirmOpen}
+        onOpenChange={(open) => !isDeleting && setIsConfirmOpen(open)}
         onConfirm={handleDelete}
         trigger={null}
-        title="Delete Course"
-        description={`Are you sure you want to delete "${course.className} - ${course.subjectName}"? This action cannot be undone.`}
+        title={`Delete "${course.className} – ${course.subjectName}"?`}
+        description={
+          <>
+            <span className="block">
+              This permanently deletes the course and all of its classes,
+              assessments, submissions, attendance and announcements. This
+              cannot be undone.
+            </span>
+            {enrolled > 0 && (
+              <span className="mt-2 block font-medium text-destructive">
+                {enrolled} enrolled {enrolled === 1 ? "student" : "students"}{" "}
+                will lose access.
+              </span>
+            )}
+          </>
+        }
+        confirmButtonText="Delete"
+        confirmLoadingText="Deleting..."
+        confirmVariant="destructive"
         isLoading={isDeleting}
       />
 

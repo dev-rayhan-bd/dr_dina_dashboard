@@ -44,6 +44,15 @@ const courseApi = baseApi.injectEndpoints({
       invalidatesTags: [tagTypes.course],
     }),
 
+    // Removes the course's teacher (teacherId becomes null). No body.
+    unassignTeacher: builder.mutation({
+      query: (id: string) => ({
+        url: `/courses/unassign-teacher/${id}`,
+        method: "PATCH",
+      }),
+      invalidatesTags: [tagTypes.course],
+    }),
+
     // Adds to the existing assistants (does not replace).
     // data: { assistantIds: string[] }
     assignAssistant: builder.mutation({
@@ -106,6 +115,7 @@ export const {
   useCreateCourseMutation,
   useUpdateCourseMutation,
   useAssignTeacherMutation,
+  useUnassignTeacherMutation,
   useAssignAssistantMutation,
   useRemoveAssistantMutation,
   useAddStudentMutation,

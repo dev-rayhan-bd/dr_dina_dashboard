@@ -11,14 +11,14 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Trash2 } from "lucide-react";
 import { Spinner } from "../spinner";
 import type { ReactNode } from "react";
 
 interface ConfirmationModalProps {
   title?: string;
-  description?: string;
+  description?: ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   onConfirm: () => void;
@@ -26,6 +26,7 @@ interface ConfirmationModalProps {
   trigger?: ReactNode;
   confirmButtonText?: string;
   confirmLoadingText?: string;
+  confirmVariant?: "default" | "destructive";
 }
 
 export function ConfirmationModal({
@@ -38,6 +39,7 @@ export function ConfirmationModal({
   trigger,
   confirmButtonText = "Confirm",
   confirmLoadingText = "Confirming...",
+  confirmVariant = "default",
 }: ConfirmationModalProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -68,6 +70,7 @@ export function ConfirmationModal({
               onConfirm();
             }}
             disabled={isLoading}
+            className={buttonVariants({ variant: confirmVariant })}
           >
             {isLoading ? (
               <>
