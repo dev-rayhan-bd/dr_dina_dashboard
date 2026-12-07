@@ -10,12 +10,11 @@ import {
   useAssignTeacherMutation,
   useRemoveStudentMutation,
   useUnassignTeacherMutation,
+  useGetAvailableTeachersQuery,
+  useLazyGetAvailableStudentsQuery,
 } from "@/redux/feature/course/courseApis";
+import { useDebounce } from "@/hooks/useDebounce";
 import { getUserName } from "./assistant-chips";
-import {
-  useGetAllUsersQuery,
-  useLazyGetAllUsersQuery,
-} from "@/redux/feature/user/userApis";
 import { ErrorToast, SuccessToast, cn } from "@/lib/utils";
 import MultipleSelector, { type Option } from "@/components/ui/multiple-selector";
 import type { TCourse } from "@/types/course.type";
@@ -60,67 +59,52 @@ export const AssignUserModal = ({
   const currentTeacher = course.teacherId ?? null;
   const currentTeacherName = currentTeacher ? getUserName(currentTeacher) : "";
 
-  const [triggerSearch] =
-    useLazyGetAllUsersQuery();
+  const [triggerStudentSearch] = useLazyGetAvailableStudentsQuery();
 
-  // Determine query params based on type
-  const queryRole = type === "assign-teacher" ? "teacher" : "student";
+  // Teachers: only active, verified teachers (the current one is included and
+  // marked "(Current)"). Search is debounced 300 ms.
+  const isTeacherMode = type === "assign-teacher";
+  const debouncedSearch = useDebounce(search, 300);
+  const { data: usersData, isFetching: isLoadingUsers } =
+    useGetAvailableTeachersQuery(
+      { courseId: course._id, search: debouncedSearch, limit: 50 },
+      { skip: !isTeacherMode || !open },
+    );
 
-  // Fetch users only if not removing student (since remove uses local course.students)
-  const shouldFetch =
-    type !== "remove-student" && type !== "add-student";
-  const { data: usersData, isLoading: isLoadingUsers } = useGetAllUsersQuery(
-    {
-      role: queryRole,
-      search: search,
-      limit: 100, // Fetch enough users
-    },
-    { skip: !shouldFetch }
-  );
+  const toOption = (user: TUser): Option => {
+    const name = getUserName(user);
+    return { value: user._id, label: user.email ? `${name} (${user.email})` : name };
+  };
 
   const handleSearch = async (value: string): Promise<Option[]> => {
     if (type === "remove-student") {
-      const students = course.students || [];
-      const filtered = students.filter(
-        (student) =>
-          student.fullName.toLowerCase().includes(value.toLowerCase()) ||
-          student.email.toLowerCase().includes(value.toLowerCase())
-      );
-      return filtered.map((student) => ({
-        label: `${student.fullName} (${student.email})`,
-        value: student._id,
-      }));
+      const q = value.toLowerCase();
+      return (course.students || [])
+        .filter(
+          (student) =>
+            getUserName(student).toLowerCase().includes(q) ||
+            (student.email ?? "").toLowerCase().includes(q),
+        )
+        .map(toOption);
     }
 
-    const res = await triggerSearch({
-      role: "student",
-      search: value,
-      limit: 20,
-    }).unwrap();
-
-    const users = Array.isArray(res?.data?.result)
-      ? res.data.result
-      : Array.isArray(res?.data)
-      ? res.data
-      : [];
-
-    // Filter out already enrolled students
-    const availableUsers = users.filter(
-      (user: TUser) => !(course.students || []).some((s) => s._id === user._id)
-    );
-
-    return availableUsers.map((user: TUser) => ({
-      label: `${user.fullName} (${user.email})`,
-      value: user._id,
-    }));
+    // Add student: the server returns only active, verified students who are
+    // not already enrolled.
+    try {
+      const res = await triggerStudentSearch({
+        courseId: course._id,
+        search: value,
+        limit: 50,
+      }).unwrap();
+      const students: TUser[] = res?.data?.result ?? [];
+      return students.map(toOption);
+    } catch (err) {
+      ErrorToast((err as TError)?.data?.message || "Failed to load students");
+      return [];
+    }
   };
 
-  const users =
-    Array.isArray(usersData?.data?.result)
-      ? usersData.data.result
-      : Array.isArray(usersData?.data)
-      ? usersData.data
-      : [];
+  const users: TUser[] = usersData?.data?.result ?? [];
 
   const isLoading =
     isAssigningTeacher ||
@@ -203,7 +187,11 @@ export const AssignUserModal = ({
       }
 
       if (res?.success) {
-        SuccessToast(res.message || "Operation successful");
+        SuccessToast(
+          type === "assign-teacher"
+            ? "Teacher assigned"
+            : res.message || "Operation successful",
+        );
         onOpenChange(false);
         setSelectedUser(null);
         setSelectedOptions([]);
@@ -244,7 +232,9 @@ export const AssignUserModal = ({
             }
             emptyIndicator={
               <p className="w-full text-center text-lg leading-10 text-muted-foreground">
-                no results found.
+                {type === "add-student"
+                  ? "No students available to add"
+                  : "No enrolled students found"}
               </p>
             }
           />
@@ -318,7 +308,7 @@ export const AssignUserModal = ({
             <div className="relative">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search users..."
+                placeholder="Search teachers by name or email..."
                 className="pl-8"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -326,14 +316,14 @@ export const AssignUserModal = ({
             </div>
 
             <ScrollArea className="h-75 border rounded-md p-2">
-              {shouldFetch && isLoadingUsers ? (
+              {isLoadingUsers && users.length === 0 ? (
                 <div className="flex items-center justify-center h-full">
                   <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                 </div>
               ) : users.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
                   <UserX className="h-8 w-8 mb-2" />
-                  <p>No users found</p>
+                  <p>No teachers available</p>
                 </div>
               ) : (
                 <div className="space-y-1">

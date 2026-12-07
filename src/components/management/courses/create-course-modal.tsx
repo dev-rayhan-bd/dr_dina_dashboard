@@ -14,10 +14,16 @@ import {
 } from "@/components/ui/form";
 import { ModalWrapper } from "@/components/ui/custom/modal-wrapper";
 import { useCreateCourseMutation } from "@/redux/feature/course/courseApis";
-import { useGetAllUsersQuery } from "@/redux/feature/user/userApis";
-import MultipleSelector, { type Option } from "@/components/ui/multiple-selector";
-import type { TUser } from "@/types/user.type";
-import { getUserName } from "./assistant-chips";
+import { useLazyGetAllUsersQuery } from "@/redux/feature/user/userApis";
+import { type Option } from "@/components/ui/multiple-selector";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { UserPicker, makeUserSearch } from "./user-picker";
 import {
   DUPLICATE_SUBJECT_MESSAGE,
   isDuplicateCourseError,
@@ -41,24 +47,40 @@ export const CreateCourseModal = () => {
     defaultValues: {
       className: "",
       subjectName: "",
-      assistantIds: [],
     },
   });
 
-  const { data: assistantsData, isFetching: isLoadingAssistants } =
-    useGetAllUsersQuery(
-      { role: "assistant", status: "in-progress", limit: 100 },
-      { skip: !open },
-    );
+  // There's no courseId yet, so pick from all active (approved, not blocked)
+  // and OTP-verified users of the role.
+  const [teacher, setTeacher] = useState<Option[]>([]);
+  const [assistants, setAssistants] = useState<Option[]>([]);
+  const [fetchUsers] = useLazyGetAllUsersQuery();
 
-  const assistantOptions = useMemo<Option[]>(
+  const searchTeachers = useMemo(
     () =>
-      ((assistantsData?.data?.result ?? []) as TUser[]).map((u) => ({
-        value: u._id,
-        label: u.email ? `${getUserName(u)} (${u.email})` : getUserName(u),
-      })),
-    [assistantsData],
+      makeUserSearch(
+        (search) =>
+          fetchUsers({ role: "teacher", status: "in-progress", isOtpVerified: true, search, limit: 50 }).unwrap(),
+        "Failed to load teachers",
+      ),
+    [fetchUsers],
   );
+  const searchAssistants = useMemo(
+    () =>
+      makeUserSearch(
+        (search) =>
+          fetchUsers({ role: "assistant", status: "in-progress", isOtpVerified: true, search, limit: 50 }).unwrap(),
+        "Failed to load assistants",
+      ),
+    [fetchUsers],
+  );
+
+  const resetForm = () => {
+    form.reset();
+    setPreview(null);
+    setTeacher([]);
+    setAssistants([]);
+  };
 
   // Clean up preview URL when component unmounts or preview changes
   useEffect(() => {
@@ -82,9 +104,9 @@ export const CreateCourseModal = () => {
 
     // Construct the body object
     const body: Record<string, unknown> = { className, subjectName };
-    if (values.assistantIds?.length) {
-      body.assistantIds = values.assistantIds;
-    }
+    if (values.status) body.status = values.status;
+    if (teacher[0]) body.teacherId = teacher[0].value;
+    if (assistants.length) body.assistantIds = assistants.map((a) => a.value);
     data.append("body", JSON.stringify(body));
 
     // Append image if exists
@@ -97,8 +119,7 @@ export const CreateCourseModal = () => {
       if (res.success) {
         SuccessToast(res.message || "Course created successfully");
         setOpen(false);
-        form.reset();
-        setPreview(null);
+        resetForm();
       }
     } catch (err) {
       if (isDuplicateCourseError(err)) {
@@ -159,46 +180,49 @@ export const CreateCourseModal = () => {
 
           <FormField
             control={form.control}
-            name="assistantIds"
-            render={({ field }) => {
-              const selectedIds = field.value ?? [];
-              const selected = selectedIds.map(
-                (id) =>
-                  assistantOptions.find((o) => o.value === id) ?? {
-                    value: id,
-                    label: id,
-                  },
-              );
-              return (
-                <FormItem>
-                  <FormLabel>Assistants</FormLabel>
+            name="status"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Status</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value ?? ""}>
                   <FormControl>
-                    <MultipleSelector
-                      options={assistantOptions}
-                      value={selected}
-                      onChange={(opts) =>
-                        field.onChange(opts.map((o) => o.value))
-                      }
-                      placeholder={
-                        isLoadingAssistants
-                          ? "Loading assistants..."
-                          : "Select assistants (optional)"
-                      }
-                      hidePlaceholderWhenSelected
-                      emptyIndicator={
-                        <p className="w-full py-2 text-center text-sm text-muted-foreground">
-                          {isLoadingAssistants
-                            ? "Loading..."
-                            : "No assistants found."}
-                        </p>
-                      }
-                    />
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Default (set by server)" />
+                    </SelectTrigger>
                   </FormControl>
-                  <FormMessage />
-                </FormItem>
-              );
-            }}
+                  <SelectContent>
+                    <SelectItem value="Active">Active</SelectItem>
+                    <SelectItem value="Pending">Pending</SelectItem>
+                    <SelectItem value="Complete">Complete</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
           />
+
+          <FormItem>
+            <FormLabel>Teacher</FormLabel>
+            <UserPicker
+              single
+              value={teacher}
+              onChange={setTeacher}
+              onSearch={searchTeachers}
+              placeholder="Select a teacher (optional)"
+              emptyText="No teachers available"
+            />
+          </FormItem>
+
+          <FormItem>
+            <FormLabel>Assistants</FormLabel>
+            <UserPicker
+              value={assistants}
+              onChange={setAssistants}
+              onSearch={searchAssistants}
+              placeholder="Select assistants (optional)"
+              emptyText="No assistants available"
+            />
+          </FormItem>
 
           <FormField
             control={form.control}

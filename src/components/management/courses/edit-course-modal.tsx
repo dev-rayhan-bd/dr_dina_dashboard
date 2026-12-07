@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Upload, X } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -20,7 +20,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ModalWrapper } from "@/components/ui/custom/modal-wrapper";
-import { useUpdateCourseMutation } from "@/redux/feature/course/courseApis";
+import {
+  useLazyGetAvailableTeachersQuery,
+  useUpdateCourseMutation,
+} from "@/redux/feature/course/courseApis";
+import { type Option } from "@/components/ui/multiple-selector";
+import { UserPicker, makeUserSearch, userToOption } from "./user-picker";
 import { ErrorToast, SuccessToast } from "@/lib/utils";
 import type { TError } from "@/types/global.types";
 import {
@@ -58,6 +63,36 @@ export const EditCourseModal = ({
     },
   });
 
+  // Teacher picker: course-specific list of active, verified teachers.
+  const currentTeacherOption = useMemo<Option[]>(
+    () => (course.teacherId ? [userToOption(course.teacherId)] : []),
+    [course.teacherId],
+  );
+  const [teacher, setTeacher] = useState<Option[]>(currentTeacherOption);
+  const [fetchTeachers] = useLazyGetAvailableTeachersQuery();
+  const searchTeachers = useMemo(
+    () =>
+      makeUserSearch(
+        (search) => fetchTeachers({ courseId: course._id, search, limit: 50 }).unwrap(),
+        "Failed to load teachers",
+      ),
+    [fetchTeachers, course._id],
+  );
+
+  // Start from the latest course data every time the dialog opens.
+  const handleOpenChange = (next: boolean) => {
+    if (next) {
+      form.reset({
+        className: course.className,
+        subjectName: course.subjectName,
+        status: course.status,
+      });
+      setTeacher(currentTeacherOption);
+      setPreview(course.image || null);
+    }
+    setOpen(next);
+  };
+
   // Clean up preview URL when component unmounts or preview changes
   useEffect(() => {
     return () => {
@@ -80,11 +115,16 @@ export const EditCourseModal = ({
 
     // Construct the body object. Assistants are intentionally not sent:
     // update-info ignores them; they're managed from the Assistants panel.
-    const body = {
+    const body: Record<string, unknown> = {
       className,
       subjectName,
       status: values.status,
     };
+    // Only send teacherId when a different teacher was picked. Removing the
+    // teacher is done with Assign Teacher → Unassign.
+    if (teacher[0] && teacher[0].value !== course.teacherId?._id) {
+      body.teacherId = teacher[0].value;
+    }
     data.append("body", JSON.stringify(body));
 
     // Append image if exists and it's a File (newly uploaded)
@@ -111,7 +151,7 @@ export const EditCourseModal = ({
   return (
     <ModalWrapper
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={handleOpenChange}
       title="Edit Course"
       description="Update course details. Fill in the details below."
       actionTrigger={trigger}
@@ -158,7 +198,7 @@ export const EditCourseModal = ({
                 <FormLabel>Status</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  value={field.value}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -175,6 +215,24 @@ export const EditCourseModal = ({
               </FormItem>
             )}
           />
+
+          <FormItem>
+            <FormLabel>Teacher</FormLabel>
+            <UserPicker
+              single
+              value={teacher}
+              onChange={setTeacher}
+              onSearch={searchTeachers}
+              placeholder="Select a teacher"
+              emptyText="No teachers available"
+            />
+            {course.teacherId && teacher.length === 0 && (
+              <p className="text-xs text-muted-foreground">
+                The current teacher stays assigned. To remove them, use Assign
+                Teacher → Unassign.
+              </p>
+            )}
+          </FormItem>
 
           <FormField
             control={form.control}

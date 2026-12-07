@@ -44,6 +44,36 @@ const courseApi = baseApi.injectEndpoints({
       invalidatesTags: [tagTypes.course],
     }),
 
+    // Picker sources. The server returns only active (in-progress + OTP
+    // verified) users; assistants/students already on the course are excluded,
+    // the current teacher is included.
+    getAvailableTeachers: builder.query({
+      query: ({ courseId, ...query }: { courseId: string; search?: string; page?: number; limit?: number }) => ({
+        url: `/courses/available-teachers/${courseId}`,
+        method: "GET",
+        params: buildQueryParams(query),
+      }),
+      providesTags: [tagTypes.course, tagTypes.user],
+    }),
+
+    getAvailableAssistants: builder.query({
+      query: ({ courseId, ...query }: { courseId: string; search?: string; page?: number; limit?: number }) => ({
+        url: `/courses/available-assistants/${courseId}`,
+        method: "GET",
+        params: buildQueryParams(query),
+      }),
+      providesTags: [tagTypes.course, tagTypes.user],
+    }),
+
+    getAvailableStudents: builder.query({
+      query: ({ courseId, ...query }: { courseId: string; search?: string; page?: number; limit?: number }) => ({
+        url: `/courses/available-students/${courseId}`,
+        method: "GET",
+        params: buildQueryParams(query),
+      }),
+      providesTags: [tagTypes.course, tagTypes.user],
+    }),
+
     // Removes the course's teacher (teacherId becomes null). No body.
     unassignTeacher: builder.mutation({
       query: (id: string) => ({
@@ -123,4 +153,8 @@ export const {
   useDeleteCourseMutation,
   useGetAllCoursesQuery,
   useGetTabularReportQuery,
+  useGetAvailableTeachersQuery,
+  useLazyGetAvailableTeachersQuery,
+  useLazyGetAvailableAssistantsQuery,
+  useLazyGetAvailableStudentsQuery,
 } = courseApi;

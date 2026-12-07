@@ -9,8 +9,8 @@ import { Spinner } from "@/components/ui/spinner";
 import {
   useAssignAssistantMutation,
   useRemoveAssistantMutation,
+  useLazyGetAvailableAssistantsQuery,
 } from "@/redux/feature/course/courseApis";
-import { useGetAllUsersQuery } from "@/redux/feature/user/userApis";
 import { ErrorToast, SuccessToast } from "@/lib/utils";
 import type { TCourse } from "@/types/course.type";
 import type { TUser } from "@/types/user.type";
@@ -41,21 +41,31 @@ export const ManageAssistantsModal = ({
   // after every add/remove, so this list stays in sync with the table.
   const assistants = useMemo(() => course.assistantIds ?? [], [course.assistantIds]);
 
-  const { data: usersData, isFetching: isLoadingUsers } = useGetAllUsersQuery(
-    { role: "assistant", status: "in-progress", limit: 100 },
-    { skip: !open },
-  );
+  // The server returns only active, verified assistants not already on this
+  // course. Searched server-side (MultipleSelector debounces 300 ms) and
+  // re-queried on every focus, so the list is fresh after each add/remove.
+  const [triggerSearch] = useLazyGetAvailableAssistantsQuery();
 
-  const options = useMemo<Option[]>(() => {
-    const users: TUser[] = usersData?.data?.result ?? [];
-    const assigned = new Set(assistants.map((a) => a._id));
-    return users
-      .filter((u) => !assigned.has(u._id))
-      .map((u) => ({
-        value: u._id,
-        label: u.email ? `${getUserName(u)} (${u.email})` : getUserName(u),
-      }));
-  }, [usersData, assistants]);
+  const searchAssistants = async (value: string): Promise<Option[]> => {
+    try {
+      const res = await triggerSearch({
+        courseId: course._id,
+        search: value,
+        limit: 50,
+      }).unwrap();
+      const users: TUser[] = res?.data?.result ?? [];
+      const assigned = new Set(assistants.map((a) => a._id));
+      return users
+        .filter((u) => !assigned.has(u._id))
+        .map((u) => ({
+          value: u._id,
+          label: u.email ? `${getUserName(u)} (${u.email})` : getUserName(u),
+        }));
+    } catch (err) {
+      ErrorToast((err as TError)?.data?.message || "Failed to load assistants");
+      return [];
+    }
+  };
 
   const handleOpenChange = (next: boolean) => {
     if (isBusy) return;
@@ -161,19 +171,22 @@ export const ManageAssistantsModal = ({
           <section className="space-y-2">
             <h4 className="text-sm font-medium">Add assistants</h4>
             <MultipleSelector
-              options={options}
+              onSearch={searchAssistants}
+              triggerSearchOnFocus
+              delay={300}
               value={selected}
               onChange={setSelected}
               disabled={isBusy}
-              placeholder={
-                isLoadingUsers ? "Loading assistants..." : "Search assistants..."
-              }
+              placeholder="Search assistants by name or email..."
               hidePlaceholderWhenSelected
+              loadingIndicator={
+                <p className="w-full py-2 text-center text-sm text-muted-foreground">
+                  Loading...
+                </p>
+              }
               emptyIndicator={
                 <p className="w-full py-2 text-center text-sm text-muted-foreground">
-                  {isLoadingUsers
-                    ? "Loading..."
-                    : "No more assistants available."}
+                  No assistants available
                 </p>
               }
             />

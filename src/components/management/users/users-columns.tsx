@@ -6,6 +6,12 @@ import { Badge } from "@/components/ui/badge";
 import type { TUser } from "@/types/user.type";
 import { UserAction } from "./user-action";
 
+const STATUS_LABELS: Record<string, string> = {
+  "in-progress": "Active",
+  pending: "Pending approval",
+  blocked: "Blocked",
+};
+
 export const usersColumns: ColumnDef<TUser>[] = [
   {
     header: "SL",
@@ -61,16 +67,26 @@ export const usersColumns: ColumnDef<TUser>[] = [
     accessorKey: "status",
     header: "Status",
     cell: ({ row }) => {
-      const status = row.original.status;
+      const { status, isOtpVerified } = row.original;
       let variant = "default";
       if (status === "in-progress" || status === "Approved") variant = "success";
       if (status === "blocked" || status === "Decline") variant = "destructive";
       if (status === "pending") variant = "warning";
-      
+
+      const label =
+        STATUS_LABELS[status] ?? status;
+
       return (
-        <Badge variant={variant as any} className="rounded-full px-3 py-1 capitalize">
-          {status === "in-progress" ? "Active" : status}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant={variant as any} className="rounded-full px-3 py-1 capitalize">
+            {label}
+          </Badge>
+          {isOtpVerified === false && (
+            <Badge variant="muted" className="rounded-full px-3 py-1">
+              Not verified
+            </Badge>
+          )}
+        </div>
       );
     },
   },

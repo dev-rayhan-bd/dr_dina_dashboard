@@ -1,9 +1,13 @@
 import PageLayout from "@/components/common/page-layout";
 import { usersColumns } from "@/components/management/users/users-columns";
-import { UsersFilter } from "@/components/management/users/users-filter";
+import {
+  UsersFilter,
+  type UserListParams,
+} from "@/components/management/users/users-filter";
 import { DataTable } from "@/components/ui/custom/data-table";
 import PageHeader from "@/components/ui/custom/page-header";
 import useSmartFetchHook from "@/hooks/useSmartFetchHook";
+import { useInitialUrlFilters, useSyncFiltersToUrl } from "@/hooks/useUrlFilters";
 import { useGetAllUsersQuery } from "@/redux/feature/user/userApis";
 import type { TUser } from "@/types/user.type";
 import { useMemo } from "react";
@@ -14,7 +18,12 @@ interface UserRoleListProps {
   description: string;
 }
 
+// Role is fixed per page, so it isn't a URL filter here.
+const URL_KEYS = ["search", "page", "status", "isOtpVerified"] as const;
+
 export const UserRoleList = ({ role, title, description }: UserRoleListProps) => {
+  const initialFilters = useInitialUrlFilters(URL_KEYS);
+  const fixed = useMemo(() => ({ role }), [role]);
   const {
     data,
     meta,
@@ -23,15 +32,8 @@ export const UserRoleList = ({ role, title, description }: UserRoleListProps) =>
     filter,
     setFilter,
     setPage,
-  } = useSmartFetchHook<
-    { page: number; limit: number; search: string; role: string; status: string },
-    TUser
-  >(useGetAllUsersQuery, { role });
-
-  // Filter out the actions column
-  const columns = useMemo(() => {
-    return usersColumns;
-  }, []);
+  } = useSmartFetchHook<UserListParams, TUser>(useGetAllUsersQuery, fixed, initialFilters);
+  useSyncFiltersToUrl(filter, URL_KEYS);
 
   return (
     <PageLayout>
@@ -42,11 +44,11 @@ export const UserRoleList = ({ role, title, description }: UserRoleListProps) =>
           length={meta?.total || 0}
         />
 
-        <UsersFilter filter={filter} setFilter={setFilter} />
+        <UsersFilter filter={filter} setFilter={setFilter} showRoleFilter={false} />
       </div>
 
       <DataTable
-        columns={columns}
+        columns={usersColumns}
         data={data || []}
         meta={meta}
         onPageChange={setPage}

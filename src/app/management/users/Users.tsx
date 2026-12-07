@@ -1,13 +1,21 @@
 import PageLayout from "@/components/common/page-layout";
 import { usersColumns } from "@/components/management/users/users-columns";
-import { UsersFilter } from "@/components/management/users/users-filter";
+import {
+  UsersFilter,
+  type UserListParams,
+} from "@/components/management/users/users-filter";
 import { DataTable } from "@/components/ui/custom/data-table";
 import PageHeader from "@/components/ui/custom/page-header";
 import useSmartFetchHook from "@/hooks/useSmartFetchHook";
+import { useInitialUrlFilters, useSyncFiltersToUrl } from "@/hooks/useUrlFilters";
 import { useGetAllUsersQuery } from "@/redux/feature/user/userApis";
 import type { TUser } from "@/types/user.type";
 
+const URL_KEYS = ["search", "page", "role", "status", "isOtpVerified"] as const;
+
 const Users = () => {
+  // No filter = every user. Filters live in the URL so a refresh keeps them.
+  const initialFilters = useInitialUrlFilters(URL_KEYS);
   const {
     data,
     meta,
@@ -16,10 +24,8 @@ const Users = () => {
     filter,
     setFilter,
     setPage,
-  } = useSmartFetchHook<
-    { page: number; limit: number; search: string; status: string },
-    TUser
-  >(useGetAllUsersQuery);
+  } = useSmartFetchHook<UserListParams, TUser>(useGetAllUsersQuery, {}, initialFilters);
+  useSyncFiltersToUrl(filter, URL_KEYS);
 
   return (
     <PageLayout>
