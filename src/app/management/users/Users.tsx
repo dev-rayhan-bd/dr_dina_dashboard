@@ -33,7 +33,6 @@ const Users = () => {
         <PageHeader
           title="User Management"
           description="User all Platform Users"
-          length={meta?.total || 0}
         />
 
         <UsersFilter filter={filter} setFilter={setFilter} />
